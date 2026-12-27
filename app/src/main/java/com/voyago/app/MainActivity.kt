@@ -61,6 +61,7 @@ private fun VoyagoApp(viewModel: VoyagoViewModel = hiltViewModel()) {
     val backStack by navController.currentBackStackEntryAsState()
     val currentRoute = backStack?.destination?.route
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val session by viewModel.session.collectAsStateWithLifecycle()
     val wishlistIds by viewModel.wishlistIds.collectAsStateWithLifecycle()
     val bookings by viewModel.bookings.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -218,8 +219,14 @@ private fun VoyagoApp(viewModel: VoyagoViewModel = hiltViewModel()) {
             composable(VoyagoRoute.Profile.route) {
                 ProfileRewardsScreen(
                     state = uiState,
+                    session = session,
                     bookingCount = bookings.size,
                     onSelectCurrency = viewModel::selectCurrency,
+                    onSaveApiUrl = viewModel::saveApiUrl,
+                    onLogin = viewModel::login,
+                    onRegister = viewModel::register,
+                    onLogout = viewModel::logout,
+                    onSync = viewModel::syncWithServer,
                     modifier = Modifier.padding(top = padding.calculateTopPadding())
                 )
             }

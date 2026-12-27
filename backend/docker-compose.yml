@@ -1,0 +1,18 @@
+services:
+  voyago-api:
+    build: .
+    container_name: voyago-api
+    ports:
+      - "8080:8080"
+    environment:
+      - PORT=8080
+      - JWT_SECRET=${JWT_SECRET:-dev_change_me_please_use_strong_secret}
+      - DB_PATH=/app/data/voyago.sqlite
+      - ALLOWED_ORIGINS=*
+      - GEMINI_API_KEY=${GEMINI_API_KEY:-}
+    volumes:
+      - voyago_data:/app/data
+    restart: unless-stopped
+
+volumes:
+  voyago_data:

@@ -248,6 +248,11 @@
             </div>
             <strong style="font-size:13.5px;margin-top:6px;">Currency</strong>
             <div style="display:flex;gap:8px;">${["INR","USD","EUR"].map(c=>`<button class="pill" style="${state.curr===c?'background:var(--blue);color:#fff;':''}" onclick="state.curr='${c}';render()">${CURR[c].s} ${c}</button>`).join("")}</div>
+            <div class="card" style="padding:12px;margin-top:8px;display:flex;flex-direction:column;gap:6px;">
+              <strong style="font-size:13px;">🔌 Full-Stack Backend API</strong>
+              <span style="font-size:11.5px;color:var(--muted);">Deploy <code>/backend</code> (Node.js + Express + SQLite + JWT Auth) to sync users, bookings, reviews &amp; AI trips.</span>
+              <a class="cta cta-navy" style="padding:8px 12px;font-size:12px;justify-content:center;" href="https://github.com/Ansh79825/Voyago/tree/main/backend" target="_blank" rel="noopener">View Backend &amp; Docker Setup</a>
+            </div>
           </div>`;
       }
     }

@@ -17,6 +17,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Verify backend JavaScript syntax
+        run: |
+          node --check backend/db.js
+          node --check backend/server.js
       - uses: actions/setup-java@v4
         with:
           distribution: temurin

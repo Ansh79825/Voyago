@@ -4,12 +4,20 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.voyago.app.data.catalog.TravelCatalog
 import com.voyago.app.data.local.BookingEntity
+import com.voyago.app.data.local.SessionStore
+import com.voyago.app.data.local.UserSession
 import com.voyago.app.data.local.VoyagoDao
 import com.voyago.app.data.local.WishlistEntity
+import com.voyago.app.data.remote.AiTripRequest
+import com.voyago.app.data.remote.CreateBookingRequest
+import com.voyago.app.data.remote.LoginRequest
+import com.voyago.app.data.remote.RegisterRequest
+import com.voyago.app.di.RetrofitFactory
 import com.voyago.app.domain.model.AiTripPlan
 import com.voyago.app.domain.model.BookingRecord
 import com.voyago.app.domain.model.BookingStatus
 import com.voyago.app.domain.model.CurrencyOption
+import com.voyago.app.domain.model.ItineraryDay
 import com.voyago.app.domain.model.RoomOrFareOption
 import com.voyago.app.domain.model.SearchFilters
 import com.voyago.app.domain.model.SortOption
@@ -25,6 +33,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.util.UUID
 import javax.inject.Inject
 import kotlin.random.Random
 
@@ -38,16 +47,24 @@ data class VoyagoUiState(
     val isGeneratingPlan: Boolean = false,
     val promoCodeApplied: String? = null,
     val lastBookingPnr: String? = null,
+    val isAuthBusy: Boolean = false,
     val message: String? = null
 )
 
 @HiltViewModel
 class VoyagoViewModel @Inject constructor(
-    private val dao: VoyagoDao
+    private val dao: VoyagoDao,
+    private val sessionStore: SessionStore,
+    private val retrofitFactory: RetrofitFactory
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(VoyagoUiState())
     val uiState: StateFlow<VoyagoUiState> = _uiState.asStateFlow()
+
+    val session: StateFlow<UserSession> = sessionStore.sessionFlow
+        .stateIn(viewModelScope, SharingStarted.Eagerly, UserSession())
+
+    private fun api() = retrofitFactory.createApi(session.value.apiBaseUrl)
 
     val wishlistIds: StateFlow<Set<String>> = dao.observeWishlistIds()
         .map { it.toSet() }
@@ -167,9 +184,29 @@ class VoyagoViewModel @Inject constructor(
         val total = calculateTotalInr(listing, option, s.filters.nightsOrUnits, s.promoCodeApplied)
 
         viewModelScope.launch {
+            val remoteRes = if (session.value.isSignedIn) {
+                runCatching {
+                    api().createBooking(
+                        CreateBookingRequest(
+                            listingId = listing.id,
+                            optionId = option?.id,
+                            nightsOrUnits = s.filters.nightsOrUnits,
+                            guests = s.filters.guests,
+                            guestName = guestName.ifBlank { "Traveler" },
+                            checkInLabel = checkInLabel,
+                            promoCode = s.promoCodeApplied
+                        )
+                    )
+                }.getOrNull()
+            } else null
+
+            val finalPnr = remoteRes?.pnr ?: pnr
+            val finalTotal = remoteRes?.totalPaidInr ?: total
+            val earnedPts = remoteRes?.earnedPoints ?: (finalTotal / 50).coerceAtLeast(50)
+
             dao.insertBooking(
                 BookingEntity(
-                    pnr = pnr,
+                    pnr = finalPnr,
                     listingId = listing.id,
                     title = listing.title,
                     city = listing.city,
@@ -179,8 +216,8 @@ class VoyagoViewModel @Inject constructor(
                     nightsOrUnits = s.filters.nightsOrUnits,
                     guests = s.filters.guests,
                     guestName = guestName.ifBlank { "Traveler" },
-                    totalPaidInr = total,
-                    promoApplied = s.promoCodeApplied,
+                    totalPaidInr = finalTotal,
+                    promoApplied = remoteRes?.promoApplied ?: s.promoCodeApplied,
                     status = BookingStatus.UPCOMING.name,
                     emoji = listing.emoji,
                     gradientStart = listing.gradientStart,
@@ -188,16 +225,15 @@ class VoyagoViewModel @Inject constructor(
                     createdAtMillis = System.currentTimeMillis()
                 )
             )
-            val earnedPts = (total / 50).coerceAtLeast(50)
             _uiState.update {
                 it.copy(
-                    rewardsPoints = it.rewardsPoints + earnedPts,
-                    lastBookingPnr = pnr,
+                    rewardsPoints = remoteRes?.totalPoints ?: (it.rewardsPoints + earnedPts),
+                    lastBookingPnr = finalPnr,
                     promoCodeApplied = null,
-                    message = "Confirmed! +$earnedPts Voyago points earned."
+                    message = "Confirmed $finalPnr${if (remoteRes != null) " (Synced)" else ""}! +$earnedPts pts."
                 )
             }
-            onDone(pnr)
+            onDone(finalPnr)
         }
     }
 
@@ -216,10 +252,120 @@ class VoyagoViewModel @Inject constructor(
         if (prompt.isBlank()) return
         viewModelScope.launch {
             _uiState.update { it.copy(isGeneratingPlan = true) }
-            delay(850)
-            val plan = TravelCatalog.generateSmartItinerary(prompt)
+            val remotePlan = if (session.value.apiBaseUrl.startsWith("https://") && !session.value.apiBaseUrl.contains("example.com")) {
+                runCatching {
+                    val res = api().planTrip(AiTripRequest(prompt))
+                    AiTripPlan(
+                        id = UUID.randomUUID().toString(),
+                        destination = res.destination,
+                        summary = res.summary,
+                        estimatedBudgetInr = res.estimatedBudgetInr,
+                        days = res.days.map { ItineraryDay(it.dayNumber, it.title, it.activities) }
+                    )
+                }.getOrNull()
+            } else null
+
+            val plan = remotePlan ?: run {
+                delay(700)
+                TravelCatalog.generateSmartItinerary(prompt)
+            }
             _uiState.update {
                 it.copy(isGeneratingPlan = false, aiPlans = listOf(plan) + it.aiPlans)
+            }
+        }
+    }
+
+    fun saveApiUrl(url: String) {
+        viewModelScope.launch {
+            sessionStore.saveApiUrl(url)
+            _uiState.update { it.copy(message = "Backend API URL saved") }
+        }
+    }
+
+    fun register(name: String, email: String, password: String) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isAuthBusy = true) }
+            runCatching {
+                api().register(RegisterRequest(name.trim(), email.trim(), password))
+            }.onSuccess { auth ->
+                sessionStore.saveAuth(auth.token, auth.user.name, auth.user.email)
+                _uiState.update {
+                    it.copy(
+                        isAuthBusy = false,
+                        rewardsPoints = auth.user.points,
+                        message = "Welcome, ${auth.user.name}! Account created."
+                    )
+                }
+            }.onFailure { err ->
+                _uiState.update {
+                    it.copy(isAuthBusy = false, message = "Register failed: ${err.message ?: "Check backend URL"}")
+                }
+            }
+        }
+    }
+
+    fun login(email: String, password: String) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isAuthBusy = true) }
+            runCatching {
+                api().login(LoginRequest(email.trim(), password))
+            }.onSuccess { auth ->
+                sessionStore.saveAuth(auth.token, auth.user.name, auth.user.email)
+                _uiState.update {
+                    it.copy(
+                        isAuthBusy = false,
+                        rewardsPoints = auth.user.points,
+                        message = "Signed in as ${auth.user.name}"
+                    )
+                }
+                syncWithServer()
+            }.onFailure { err ->
+                _uiState.update {
+                    it.copy(isAuthBusy = false, message = "Login failed: ${err.message ?: "Check backend URL"}")
+                }
+            }
+        }
+    }
+
+    fun logout() {
+        viewModelScope.launch {
+            sessionStore.clearAuth()
+            _uiState.update { it.copy(message = "Signed out (Offline mode active)") }
+        }
+    }
+
+    fun syncWithServer() {
+        if (!session.value.isSignedIn) return
+        viewModelScope.launch {
+            runCatching {
+                val remoteBookings = api().getBookings().bookings
+                remoteBookings.forEach { b ->
+                    dao.insertBooking(
+                        BookingEntity(
+                            pnr = b.pnr,
+                            listingId = b.listingId,
+                            title = b.title,
+                            city = b.city,
+                            categoryLabel = b.categoryLabel,
+                            optionName = b.optionName,
+                            checkInLabel = b.checkInLabel,
+                            nightsOrUnits = b.nightsOrUnits,
+                            guests = b.guests,
+                            guestName = b.guestName,
+                            totalPaidInr = b.totalPaidInr,
+                            promoApplied = b.promoApplied,
+                            status = b.status,
+                            emoji = b.emoji,
+                            gradientStart = 0xFF0D1B3E,
+                            gradientEnd = 0xFF2563EB,
+                            createdAtMillis = b.createdAtMillis
+                        )
+                    )
+                }
+                val profile = api().me()
+                _uiState.update { it.copy(rewardsPoints = profile.points, message = "Synced ${remoteBookings.size} trips from server") }
+            }.onFailure { err ->
+                _uiState.update { it.copy(message = "Sync skipped: ${err.message ?: "server unreachable"}") }
             }
         }
     }

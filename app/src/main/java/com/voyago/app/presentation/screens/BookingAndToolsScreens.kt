@@ -57,6 +57,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.voyago.app.data.catalog.TravelCatalog
+import com.voyago.app.data.local.UserSession
 import com.voyago.app.domain.model.AiTripPlan
 import com.voyago.app.domain.model.BookingRecord
 import com.voyago.app.domain.model.BookingStatus
@@ -436,8 +437,14 @@ fun AiPlannerScreen(
 @Composable
 fun ProfileRewardsScreen(
     state: VoyagoUiState,
+    session: UserSession,
     bookingCount: Int,
     onSelectCurrency: (CurrencyOption) -> Unit,
+    onSaveApiUrl: (String) -> Unit,
+    onLogin: (String, String) -> Unit,
+    onRegister: (String, String, String) -> Unit,
+    onLogout: () -> Unit,
+    onSync: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val tier = when {
@@ -446,6 +453,11 @@ fun ProfileRewardsScreen(
         else -> "Silver"
     }
     val nextGoal = if (state.rewardsPoints >= 5000) 10000 else if (state.rewardsPoints >= 2000) 5000 else 2000
+    var apiUrl by remember(session.apiBaseUrl) { mutableStateOf(session.apiBaseUrl) }
+    var name by remember { mutableStateOf("") }
+    var email by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+    var isRegister by remember { mutableStateOf(false) }
 
     Column(
         modifier = modifier
@@ -498,10 +510,55 @@ fun ProfileRewardsScreen(
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
             modifier = Modifier.fillMaxWidth()
         ) {
+            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text("Full-Stack Account & Backend API", style = MaterialTheme.typography.titleMedium)
+                OutlinedTextField(
+                    value = apiUrl,
+                    onValueChange = { apiUrl = it },
+                    label = { Text("Backend HTTPS URL") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(12.dp)
+                )
+                OutlinedButton(onClick = { onSaveApiUrl(apiUrl) }) { Text("Save API URL") }
+
+                if (session.isSignedIn) {
+                    Text("Signed in as ${session.userName} (${session.userEmail})", style = MaterialTheme.typography.bodyMedium, color = EmeraldDeal)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(onClick = onSync) { Text("Sync Trips") }
+                        OutlinedButton(onClick = onLogout) { Text("Sign Out") }
+                    }
+                } else {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilterChip(selected = !isRegister, onClick = { isRegister = false }, label = { Text("Sign In") })
+                        FilterChip(selected = isRegister, onClick = { isRegister = true }, label = { Text("Register") })
+                    }
+                    if (isRegister) {
+                        OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text("Full Name") }, singleLine = true, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp))
+                    }
+                    OutlinedTextField(value = email, onValueChange = { email = it }, label = { Text("Email") }, singleLine = true, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp))
+                    OutlinedTextField(value = password, onValueChange = { password = it }, label = { Text("Password (6+ chars)") }, singleLine = true, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp))
+                    Button(
+                        enabled = !state.isAuthBusy && email.isNotBlank() && password.length >= 6,
+                        onClick = { if (isRegister) onRegister(name, email, password) else onLogin(email, password) },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(if (state.isAuthBusy) "Connecting…" else if (isRegister) "Create Account" else "Sign In")
+                    }
+                }
+            }
+        }
+
+        Surface(
+            shape = RoundedCornerShape(18.dp),
+            color = MaterialTheme.colorScheme.surface,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+            modifier = Modifier.fillMaxWidth()
+        ) {
             Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("About Voyago", style = MaterialTheme.typography.titleMedium)
+                Text("About Voyago Full-Stack", style = MaterialTheme.typography.titleMedium)
                 Text(
-                    "An original, clean-room travel booking app built with Kotlin, Jetpack Compose, Material 3, Hilt DI, Room Database, and Navigation Compose.",
+                    "Kotlin + Jetpack Compose + Hilt + Room + Retrofit 2 + Node.js/Express + SQLite + JWT Auth + Gemini AI Trip Planner.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
