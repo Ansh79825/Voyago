@@ -1,0 +1,33 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path android:pathData="M0,0h108v108h-108z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:startX="0"
+                android:startY="0"
+                android:endX="108"
+                android:endY="108"
+                android:type="linear">
+                <item android:offset="0" android:color="#0D1B3E" />
+                <item android:offset="1" android:color="#1D4ED8" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <!-- Compass circle -->
+    <path
+        android:pathData="M54,24 A30,30 0 1,1 53.99,24 Z"
+        android:strokeColor="#FBBF24"
+        android:strokeWidth="5" />
+    <!-- Dynamic paper-plane / chevron mark -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M36,42 L54,72 L72,42 L62,42 L54,56 L46,42 Z" />
+    <!-- Travel star accent -->
+    <path
+        android:fillColor="#FBBF24"
+        android:pathData="M54,32 L56,37 L61,39 L56,41 L54,46 L52,41 L47,39 L52,37 Z" />
+</vector>

@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Voyago — Travel Booking App Live Demo</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root { --navy:#0d1b3e; --blue:#2563eb; --gold:#f59e0b; --green:#059669; --bg:#f5f7fb; --surface:#fff; --border:#e2e8f0; --text:#0f172a; --muted:#64748b; }
+    * { box-sizing:border-box; margin:0; padding:0; }
+    body {
+      font-family:'Inter', system-ui, sans-serif;
+      background: linear-gradient(145deg, #e0e7ff 0%, #f5f7fb 50%, #fef3c7 100%);
+      color: var(--text); min-height: 100vh; display:flex; align-items:center; justify-content:center; padding:24px;
+    }
+    .layout { max-width:1120px; width:100%; display:grid; grid-template-columns:1.05fr 405px; gap:44px; align-items:center; }
+    .hero { display:flex; flex-direction:column; gap:18px; }
+    .badge { display:inline-flex; align-items:center; gap:8px; width:fit-content; padding:6px 14px 6px 8px; background:#fff; border:1px solid var(--border); border-radius:999px; font-size:13px; font-weight:700; color:var(--navy); }
+    .badge span.logo { width:26px; height:26px; border-radius:8px; background:var(--gold); display:grid; place-items:center; font-weight:800; color:var(--navy); }
+    .hero h1 { font-size:clamp(34px,4.5vw,52px); line-height:1.06; letter-spacing:-0.03em; font-weight:800; }
+    .hero h1 em { font-style:normal; color:var(--blue); }
+    .hero p { font-size:15.5px; line-height:1.6; color:#475569; max-width:510px; }
+    .pills { display:flex; flex-wrap:wrap; gap:8px; }
+    .pill { background:#fff; border:1px solid var(--border); padding:6px 12px; border-radius:999px; font-size:12px; font-weight:600; }
+    .ctas { display:flex; flex-wrap:wrap; gap:10px; }
+    .cta { padding:12px 18px; border-radius:13px; text-decoration:none; font-size:13.5px; font-weight:700; border:1px solid var(--border); background:#fff; color:var(--text); cursor:pointer; display:inline-flex; align-items:center; gap:6px; }
+    .cta-primary { background:var(--blue); color:#fff; border-color:transparent; }
+    .cta-navy { background:var(--navy); color:#fff; border-color:transparent; }
+
+    .phone { width:392px; height:760px; background:#0b1224; border-radius:42px; padding:11px; box-shadow:0 30px 75px -18px rgba(13,27,62,0.38); }
+    .screen { width:100%; height:100%; background:var(--bg); border-radius:32px; overflow:hidden; display:flex; flex-direction:column; position:relative; }
+    .content { flex:1; overflow-y:auto; scrollbar-width:none; }
+    .content::-webkit-scrollbar { display:none; }
+    .navy-head { background:linear-gradient(180deg, #0d1b3e, #1e3a8a); color:#fff; padding:26px 16px 16px; display:flex; flex-direction:column; gap:11px; }
+    .head-row { display:flex; justify-content:space-between; align-items:center; }
+    .pts { background:rgba(255,255,255,0.16); color:var(--gold); padding:4px 10px; border-radius:999px; font-size:11px; font-weight:700; }
+    .tabs-h { display:flex; gap:6px; overflow-x:auto; scrollbar-width:none; }
+    .cat-pill { flex-shrink:0; border:none; padding:6px 12px; border-radius:999px; font-size:12px; font-weight:600; cursor:pointer; background:rgba(255,255,255,0.16); color:#fff; }
+    .cat-pill.active { background:#fff; color:var(--navy); }
+    .search-box { background:#fff; color:#475569; border-radius:13px; padding:10px 12px; font-size:13px; display:flex; gap:8px; align-items:center; cursor:pointer; border:none; width:100%; }
+
+    .sec { padding:14px 16px 4px; display:flex; flex-direction:column; gap:10px; }
+    .sec h3 { font-size:15px; font-weight:800; }
+    .ai-banner { background:#dbeafe; border-radius:16px; padding:12px; display:flex; gap:10px; align-items:center; cursor:pointer; }
+    .card { background:#fff; border:1px solid var(--border); border-radius:18px; overflow:hidden; cursor:pointer; }
+    .card-hero { height:105px; padding:10px; display:flex; justify-content:space-between; align-items:flex-start; position:relative; }
+    .card-emoji { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); font-size:38px; }
+    .disc { background:var(--gold); color:var(--navy); font-size:10px; font-weight:800; padding:3px 7px; border-radius:6px; }
+    .heart { border:none; background:rgba(0,0,0,0.35); color:#fff; width:30px; height:30px; border-radius:50%; cursor:pointer; }
+    .card-body { padding:11px 12px; display:flex; flex-direction:column; gap:3px; }
+    .price-row { display:flex; justify-content:flex-end; align-items:baseline; gap:5px; margin-top:4px; }
+    .price { font-size:16px; font-weight:800; color:var(--blue); }
+    .strike { font-size:11.5px; color:var(--muted); text-decoration:line-through; }
+
+    .btn-full { width:100%; padding:12px; border:none; border-radius:13px; background:var(--blue); color:#fff; font-size:13.5px; font-weight:700; cursor:pointer; }
+    .input { width:100%; padding:9px 11px; border:1px solid var(--border); border-radius:11px; font-family:inherit; font-size:13px; background:#fff; }
+    .bottom-nav { display:grid; grid-template-columns:repeat(4,1fr); background:#fff; border-top:1px solid var(--border); padding:8px 0 10px; flex-shrink:0; }
+    .nav-btn { border:none; background:transparent; display:flex; flex-direction:column; align-items:center; gap:2px; font-size:10.5px; font-weight:600; color:var(--muted); cursor:pointer; }
+    .nav-btn.active { color:var(--blue); }
+    .toast { position:absolute; bottom:66px; left:14px; right:14px; background:#0f172a; color:#fff; font-size:12px; padding:9px 12px; border-radius:11px; text-align:center; z-index:20; }
+    .top-bar { display:flex; align-items:center; gap:8px; padding:26px 12px 10px; background:#fff; border-bottom:1px solid var(--border); font-weight:700; font-size:15px; }
+    .back { border:none; background:transparent; font-size:18px; cursor:pointer; padding:4px 8px; }
+    @media (max-width: 900px) { .layout { grid-template-columns:1fr; justify-items:center; } .phone { width:min(100%, 392px); } }
+  </style>
+</head>
+<body>
+  <main class="layout">
+    <section class="hero">
+      <div class="badge"><span class="logo">V</span> Voyago · Travel Booking Android App</div>
+      <h1>Book stays, flights &amp; <em>AI-planned trips</em> in one app.</h1>
+      <p>Clean-room original travel &amp; booking app built with <strong>Kotlin, Jetpack Compose, Material 3, Hilt DI &amp; Room Database</strong>. Explore Stays, Flights, Cars, Packages &amp; Activities, apply promo code <strong>VOYAGO15</strong>, generate PNR vouchers, and build 3-day itineraries with the AI Trip Planner.</p>
+      <div class="pills">
+        <span class="pill">Kotlin + Compose</span>
+        <span class="pill">Hilt DI + KSP</span>
+        <span class="pill">Room Database</span>
+        <span class="pill">AI Trip Planner</span>
+        <span class="pill">Multi-Currency</span>
+      </div>
+      <div class="ctas">
+        <a class="cta cta-primary" href="https://github.com/Ansh79825/Voyago/releases/latest/download/Voyago-debug.apk" target="_blank" rel="noopener">📦 Download APK</a>
+        <a class="cta cta-navy" href="https://github.com/Ansh79825/Voyago" target="_blank" rel="noopener">↗ GitHub Source</a>
+      </div>
+    </section>
+
+    <section class="phone">
+      <div class="screen">
+        <div class="content" id="root"></div>
+        <div id="toast"></div>
+        <nav class="bottom-nav" id="bottomNav">
+          <button class="nav-btn active" onclick="go('home')"><span>🧭</span>Explore</button>
+          <button class="nav-btn" onclick="go('saved')"><span>❤️</span>Saved</button>
+          <button class="nav-btn" onclick="go('trips')"><span>🧳</span>Trips</button>
+          <button class="nav-btn" onclick="go('profile')"><span>👤</span>Rewards</button>
+        </nav>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const LISTINGS = [
+      { id:"stay_goa_1", cat:"Stays", title:"Azure Sands Beach Resort", sub:"Private cove · Infinity pool", city:"Goa", country:"India", rating:9.4, reviews:1482, price:7499, orig:9999, unit:"night", emoji:"🏖️", g:["#0284c7","#1e3a8a"], free:true, opts:[["Deluxe Sea View King",0],["Plunge Pool Villa",4500]] },
+      { id:"stay_udaipur_1", cat:"Stays", title:"Saffron Haveli Lake Palace", sub:"Lake Pichola views · Rooftop", city:"Udaipur", country:"India", rating:9.6, reviews:934, price:10800, orig:13500, unit:"night", emoji:"🏰", g:["#d97706","#7c2d12"], free:true, opts:[["Courtyard Heritage Room",0],["Lakefront Maharaja Suite",6200]] },
+      { id:"stay_dubai_1", cat:"Stays", title:"Mirage Skyline Tower Suites", sub:"Downtown · Sky lounge", city:"Dubai", country:"UAE", rating:9.3, reviews:2145, price:14900, orig:18500, unit:"night", emoji:"🌆", g:["#6d28d9","#172554"], free:false, opts:[["City View Studio",0],["Skyline Executive Suite",5500]] },
+      { id:"flt_del_goi", cat:"Flights", title:"DEL → GOI · Non-stop", sub:"SkyJet 6E-402 · 2h 35m", city:"Goa", country:"India", rating:8.9, reviews:4120, price:6850, orig:8900, unit:"roundtrip", emoji:"✈️", g:["#2563eb","#0f172a"], free:true, opts:[["Saver Economy",0],["Flex Plus (+Meal)",1900]] },
+      { id:"car_goa_suv", cat:"Cars", title:"Compact Coastal SUV", sub:"Unlimited km · Automatic", city:"Goa", country:"India", rating:9.0, reviews:540, price:2600, orig:3200, unit:"day", emoji:"🚗", g:["#0f766e","#111827"], free:true, opts:[["Standard Cover",0],["Zero-Excess Cover",650]] },
+      { id:"pkg_bali_5d", cat:"Packages", title:"Bali Flight + Villa (5D)", sub:"Save 24% · Transfers incl.", city:"Bali", country:"Indonesia", rating:9.5, reviews:418, price:38999, orig:51500, unit:"package", emoji:"🧳", g:["#7c3aed","#0d9488"], free:true, opts:[["Classic Bundle",0],["Luxury Escape",11500]] },
+      { id:"act_dxb", cat:"Activities", title:"Golden Dunes Desert Safari", sub:"4x4 + Sunset BBQ Dinner", city:"Dubai", country:"UAE", rating:9.4, reviews:3190, price:3499, orig:4500, unit:"person", emoji:"🐪", g:["#ea580c","#451a03"], free:true, opts:[["Shared 4x4",0],["Private VIP Camp",3200]] }
+    ];
+
+    const CURR = { INR:{s:"₹",r:1}, USD:{s:"$",r:0.012}, EUR:{s:"€",r:0.011} };
+    const state = {
+      view:"home", cat:"Stays", query:"", curr:"INR", points:2450,
+      saved:new Set(), trips:[], sel:null, optIdx:0, units:2, promo:"", plans:[]
+    };
+    const root = document.getElementById("root");
+    const fmt = (inr) => `${CURR[state.curr].s}${Math.round(inr*CURR[state.curr].r).toLocaleString()}`;
+    let tTimer;
+    function toast(msg){ document.getElementById("toast").innerHTML=`<div class="toast">${msg}</div>`; clearTimeout(tTimer); tTimer=setTimeout(()=>document.getElementById("toast").innerHTML="",2300); }
+    function go(v){ state.view=v; render(); }
+    function toggleSave(id,ev){ ev?.stopPropagation(); state.saved.has(id)?state.saved.delete(id):(state.saved.add(id),toast("Saved to wishlist ❤️")); render(); }
+
+    function cardHtml(x){
+      const disc = Math.round(((x.orig-x.price)/x.orig)*100);
+      return `<div class="card" onclick="state.sel='${x.id}';state.optIdx=0;go('detail')">
+        <div class="card-hero" style="background:linear-gradient(135deg,${x.g[0]},${x.g[1]})">
+          <span class="disc">${disc}% OFF</span>
+          <span class="card-emoji">${x.emoji}</span>
+          <button class="heart" onclick="toggleSave('${x.id}',event)">${state.saved.has(x.id)?'❤️':'🤍'}</button>
+        </div>
+        <div class="card-body">
+          <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--muted);">
+            <span>${x.city}, ${x.country}</span><span>⭐ ${x.rating} (${x.reviews})</span>
+          </div>
+          <strong style="font-size:14px;">${x.title}</strong>
+          <span style="font-size:12px;color:var(--muted);">${x.sub}</span>
+          ${x.free?'<span style="font-size:11px;color:var(--green);font-weight:600;">✓ Free cancellation</span>':''}
+          <div class="price-row"><span class="strike">${fmt(x.orig)}</span><span class="price">${fmt(x.price)}</span><span style="font-size:11px;color:var(--muted);">/ ${x.unit}</span></div>
+        </div>
+      </div>`;
+    }
+
+    function render(){
+      const navBtns = document.querySelectorAll(".nav-btn");
+      ["home","saved","trips","profile"].forEach((k,i)=>navBtns[i].classList.toggle("active", state.view===k));
+      document.getElementById("bottomNav").style.display = ["home","saved","trips","profile"].includes(state.view) ? "grid" : "none";
+
+      if(state.view==="home"){
+        const cats=["Stays","Flights","Cars","Packages","Activities"];
+        const shown = LISTINGS.filter(x => x.cat===state.cat || state.cat==="Stays");
+        root.innerHTML = `
+          <div class="navy-head">
+            <div class="head-row">
+              <strong style="font-size:17px;">🧭 Voyago</strong>
+              <span class="pts">★ ${state.points.toLocaleString()} pts</span>
+            </div>
+            <h2 style="font-size:23px;font-weight:800;">Where to next?</h2>
+            <div class="tabs-h">${cats.map(c=>`<button class="cat-pill ${state.cat===c?'active':''}" onclick="state.cat='${c}';render()">${c}</button>`).join("")}</div>
+            <button class="search-box" onclick="go('search')">🔍 ${state.query||'Search Goa, Dubai, Bali, Flights…'}</button>
+          </div>
+          <div class="sec">
+            <div class="ai-banner" onclick="go('ai')">
+              <span style="font-size:24px;">✨</span>
+              <div><strong style="font-size:13.5px;">AI Trip Planner</strong><div style="font-size:11.5px;color:#334155;">Build a 3-day itinerary with budget estimates.</div></div>
+            </div>
+            <h3>${state.cat} Deals</h3>
+            ${shown.filter(x=>x.cat===state.cat).map(cardHtml).join("")}
+            <div style="font-size:11.5px;color:var(--green);font-weight:600;padding-bottom:10px;">Use promo VOYAGO15 at checkout for 15% off!</div>
+          </div>`;
+      } else if(state.view==="search"){
+        const res = LISTINGS.filter(x => !state.query || (x.title+x.city+x.country+x.cat).toLowerCase().includes(state.query.toLowerCase()));
+        root.innerHTML = `
+          <div class="top-bar"><button class="back" onclick="go('home')">←</button><input class="input" value="${state.query}" placeholder="Search destination…" oninput="state.query=this.value;render();" autofocus /></div>
+          <div class="sec" style="padding-bottom:16px;">${res.length?res.map(cardHtml).join(""):'<p style="text-align:center;color:var(--muted);padding:30px;">No matches found.</p>'}</div>`;
+      } else if(state.view==="detail"){
+        const x = LISTINGS.find(i=>i.id===state.sel) || LISTINGS[0];
+        const totalUnit = x.price + x.opts[state.optIdx][1];
+        root.innerHTML = `
+          <div class="top-bar"><button class="back" onclick="go('home')">←</button><span>${x.city}</span></div>
+          <div style="height:150px;background:linear-gradient(135deg,${x.g[0]},${x.g[1]});display:grid;place-items:center;font-size:58px;">${x.emoji}</div>
+          <div class="sec" style="padding-bottom:18px;">
+            <h3>${x.title}</h3>
+            <div style="font-size:12px;color:var(--muted);">⭐ ${x.rating}/10 · ${x.reviews} verified reviews · ${x.sub}</div>
+            <strong style="font-size:13px;margin-top:6px;">Select Option</strong>
+            ${x.opts.map((o,i)=>`<div class="card" style="padding:11px;border-color:${state.optIdx===i?'var(--blue)':'var(--border)'};display:flex;justify-content:space-between;" onclick="state.optIdx=${i};render()">
+              <strong style="font-size:13px;">${o[0]}</strong><span style="font-size:12.5px;color:var(--blue);font-weight:700;">${o[1]?'+'+fmt(o[1]):'Included'}</span>
+            </div>`).join("")}
+            <button class="btn-full" style="margin-top:8px;" onclick="state.promo='';go('checkout')">Reserve · ${fmt(totalUnit)} / ${x.unit}</button>
+          </div>`;
+      } else if(state.view==="checkout"){
+        const x = LISTINGS.find(i=>i.id===state.sel) || LISTINGS[0];
+        const unit = x.price + x.opts[state.optIdx][1];
+        const sub = unit * state.units;
+        const disc = state.promo==="VOYAGO15"?Math.round(sub*0.15):0;
+        const tax = Math.round((sub-disc)*0.12);
+        const total = sub - disc + tax;
+        root.innerHTML = `
+          <div class="top-bar"><button class="back" onclick="go('detail')">←</button><span>Confirm Booking</span></div>
+          <div class="sec" style="padding-bottom:18px;">
+            <div class="card" style="padding:12px;"><strong>${x.emoji} ${x.title}</strong><div style="font-size:12px;color:var(--muted);">${x.opts[state.optIdx][0]} · ${x.city}</div></div>
+            <div style="display:flex;justify-content:space-between;align-items:center;"><strong style="font-size:13px;">${x.unit}s</strong>
+              <div style="display:flex;gap:10px;align-items:center;"><button class="pill" onclick="if(state.units>1){state.units--;render()}">−</button><strong>${state.units}</strong><button class="pill" onclick="state.units++;render()">+</button></div>
+            </div>
+            <div style="display:flex;gap:6px;"><input class="input" id="promoIn" placeholder="Promo (VOYAGO15)" value="${state.promo}" /><button class="cta cta-navy" style="padding:8px 14px;" onclick="const v=document.getElementById('promoIn').value.trim().toUpperCase();if(v==='VOYAGO15'){state.promo=v;toast('15% discount applied!');render();}else toast('Try VOYAGO15');">Apply</button></div>
+            <div class="card" style="padding:12px;font-size:12.5px;display:flex;flex-direction:column;gap:5px;">
+              <div style="display:flex;justify-content:space-between;"><span>Subtotal</span><span>${fmt(sub)}</span></div>
+              ${disc?`<div style="display:flex;justify-content:space-between;color:var(--green);"><span>Promo VOYAGO15</span><span>−${fmt(disc)}</span></div>`:""}
+              <div style="display:flex;justify-content:space-between;"><span>Taxes (12%)</span><span>${fmt(tax)}</span></div>
+              <div style="display:flex;justify-content:space-between;font-size:15px;font-weight:800;color:var(--blue);border-top:1px solid var(--border);padding-top:6px;"><span>Total</span><span>${fmt(total)}</span></div>
+            </div>
+            <button class="btn-full" onclick="
+              const pnr='VYG-'+Math.floor(100000+Math.random()*899999);
+              state.trips.unshift({pnr,title:'${x.title}',city:'${x.city}',emoji:'${x.emoji}',total:${total},status:'Upcoming'});
+              state.points+=Math.round(${total}/50);
+              toast('Booked! PNR '+pnr);
+              go('trips');
+            ">Confirm &amp; Get PNR Voucher</button>
+          </div>`;
+      } else if(state.view==="saved"){
+        const list = LISTINGS.filter(x=>state.saved.has(x.id));
+        root.innerHTML = `<div class="top-bar"><span>Saved Places (${list.length})</span></div><div class="sec" style="padding-bottom:16px;">${list.length?list.map(cardHtml).join(""):'<p style="text-align:center;color:var(--muted);padding:40px 10px;">Tap ❤️ on any stay or flight to save it.</p>'}</div>`;
+      } else if(state.view==="trips"){
+        root.innerHTML = `<div class="top-bar"><span>Your Trips (${state.trips.length})</span></div>
+          <div class="sec" style="padding-bottom:16px;">${state.trips.length?state.trips.map(t=>`
+            <div class="card" style="padding:12px;">
+              <div style="display:flex;justify-content:space-between;font-size:12px;font-weight:700;"><span style="color:var(--blue);">🎫 ${t.pnr}</span><span style="color:${t.status==='Upcoming'?'var(--green)':'var(--muted)'}">${t.status}</span></div>
+              <strong style="font-size:14px;display:block;margin-top:4px;">${t.emoji} ${t.title}</strong>
+              <div style="font-size:12px;color:var(--muted);display:flex;justify-content:space-between;margin-top:6px;"><span>${t.city} · ${fmt(t.total)}</span>${t.status==='Upcoming'?`<button class="pill" onclick="state.trips.find(z=>z.pnr==='${t.pnr}').status='Cancelled';render()">Cancel</button>`:''}</div>
+            </div>`).join(""):'<p style="text-align:center;color:var(--muted);padding:40px 10px;">No bookings yet — explore deals &amp; reserve!</p>'}</div>`;
+      } else if(state.view==="ai"){
+        root.innerHTML = `<div class="top-bar"><button class="back" onclick="go('home')">←</button><span>✨ AI Trip Planner</span></div>
+          <div class="sec" style="padding-bottom:18px;">
+            <div style="display:flex;flex-wrap:wrap;gap:6px;">${["Goa","Manali","Dubai","Bali"].map(d=>`<button class="pill" onclick="
+              state.plans.unshift({d:'${d}',b:${d==='Dubai'?58000:d==='Bali'?42000:d==='Manali'?19500:24000},days:['Arrival, resort check-in & sunset','Signature landmarks & local dining','Hidden gems & evening cruise']});
+              toast('Generated 3-day ${d} plan!');render();
+            ">3-Day ${d}</button>`).join("")}</div>
+            ${state.plans.map(p=>`<div class="card" style="padding:12px;"><div style="display:flex;justify-content:space-between;"><strong>✨ ${p.d} Plan</strong><strong style="color:var(--green);">${fmt(p.b)}</strong></div>${p.days.map((t,i)=>`<div style="font-size:12px;margin-top:6px;padding:7px;background:#f1f5f9;border-radius:8px;"><strong>Day ${i+1}:</strong> ${t}</div>`).join("")}</div>`).join("")}
+          </div>`;
+      } else {
+        const tier = state.points>=5000?"Platinum":state.points>=2000?"Gold":"Silver";
+        root.innerHTML = `<div class="top-bar"><span>Rewards &amp; Profile</span></div>
+          <div class="sec">
+            <div style="background:linear-gradient(135deg,#0d1b3e,#2563eb);color:#fff;padding:18px;border-radius:20px;">
+              <div style="font-size:13px;opacity:0.85;">Voyago ${tier} Member</div>
+              <div style="font-size:26px;font-weight:800;color:var(--gold);margin:4px 0;">${state.points.toLocaleString()} pts</div>
+              <div style="font-size:12px;opacity:0.85;">${state.trips.length} booked trips · Promo: VOYAGO15</div>
+            </div>
+            <strong style="font-size:13.5px;margin-top:6px;">Currency</strong>
+            <div style="display:flex;gap:8px;">${["INR","USD","EUR"].map(c=>`<button class="pill" style="${state.curr===c?'background:var(--blue);color:#fff;':''}" onclick="state.curr='${c}';render()">${CURR[c].s} ${c}</button>`).join("")}</div>
+          </div>`;
+      }
+    }
+    render();
+  </script>
+</body>
+</html>
